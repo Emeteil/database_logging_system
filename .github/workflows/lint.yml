@@ -1,0 +1,47 @@
+name: SQL Syntax Validation
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  validate-sql:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: logging_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: super_secure_admin_password_999
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Validate schema.sql
+        env:
+          PGPASSWORD: super_secure_admin_password_999
+        run: |
+          psql -h localhost -U postgres -d logging_db -f schema.sql
+
+      - name: Validate data.sql
+        env:
+          PGPASSWORD: super_secure_admin_password_999
+        run: |
+          psql -h localhost -U postgres -d logging_db -f data.sql

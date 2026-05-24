@@ -1,0 +1,68 @@
+Table services {
+  id integer [primary key, increment, note: 'идентификатор сервиса']
+  name varchar [unique, not null, note: 'уникальное имя сервиса']
+  description text [note: 'описание сервиса']
+  version varchar [note: 'версия сервиса']
+  created_at timestamp [default: `now()`, note: 'дата регистрации']
+}
+
+Table servers {
+  id integer [primary key, increment, note: 'идентификатор сервера']
+  hostname varchar [unique, not null, note: 'уникальное имя хоста']
+  ip_address varchar [unique, not null, note: 'уникальный ip-адрес']
+  environment varchar [not null, note: 'тип окружения: production, staging, development']
+  status varchar [not null, note: 'статус сервера: active, inactive, maintenance']
+  created_at timestamp [default: `now()`, note: 'дата регистрации']
+}
+
+Table service_instances {
+  id integer [primary key, increment, note: 'идентификатор запущенного инстанса']
+  service_id integer [not null, note: 'ссылка на сервис']
+  server_id integer [not null, note: 'ссылка на сервер']
+  port integer [not null, note: 'рабочий сетевой порт (1-65535)']
+  status varchar [not null, note: 'статус инстанса: running, stopped, degraded']
+  started_at timestamp [default: `now()`, note: 'дата запуска']
+
+  Note: 'уникальность связки service_id + server_id + port'
+}
+
+Table users {
+  id integer [primary key, increment, note: 'идентификатор пользователя']
+  username varchar [unique, not null, note: 'уникальное имя оператора']
+  email varchar [unique, not null, note: 'уникальная почта']
+  role varchar [not null, note: 'роль в системе: administrator, developer, viewer']
+  created_at timestamp [default: `now()`, note: 'дата регистрации']
+}
+
+Table logs {
+  id bigint [primary key, increment, note: 'уникальный номер записи']
+  instance_id integer [not null, note: 'ссылка на инстанс']
+  timestamp timestamptz [default: `now()`, note: 'точное время создания, индексировано']
+  level varchar [not null, note: 'уровень важности, индексирован']
+  message text [not null, note: 'текст лога']
+  trace_id uuid [note: 'сквозной ID запроса']
+  span_id uuid [note: 'ID подзадачи']
+}
+
+Table log_metadata {
+  id bigint [primary key, increment, note: 'идентификатор тега']
+  log_id bigint [not null, note: 'ссылка на лог']
+  key varchar [not null, note: 'ключ тега, индексирован']
+  value text [not null, note: 'значение тега, индексировано']
+}
+
+Table alerts {
+  id integer [primary key, increment, note: 'идентификатор алерта']
+  name varchar [not null, note: 'описание сбоя']
+  log_id bigint [not null, note: 'ссылка на лог ошибки']
+  assigned_to integer [note: 'назначенный администратор']
+  severity varchar [not null, note: 'критичность алерта']
+  created_at timestamp [default: `now()`, note: 'дата фиксации алерта']
+}
+
+Ref: service_instances.service_id > services.id [delete: cascade]
+Ref: service_instances.server_id > servers.id [delete: cascade]
+Ref: logs.instance_id > service_instances.id [delete: cascade]
+Ref: log_metadata.log_id > logs.id [delete: cascade]
+Ref: alerts.log_id > logs.id [delete: cascade]
+Ref: alerts.assigned_to > users.id [delete: set null]
