@@ -71,6 +71,50 @@ install_docker() {
     esac
 }
 
+install_git() {
+    echo -e "\n${YELLOW}Установка Git...${NC}"
+    OS_TYPE="$(uname -s)"
+    
+    case "$OS_TYPE" in
+        Linux*)
+            echo -e "${YELLOW}Обнаружена ОС Linux. Попытка установить Git через пакетный менеджер...${NC}"
+            if command -v apt-get &> /dev/null; then
+                sudo apt-get update && sudo apt-get install -y git
+            elif command -v dnf &> /dev/null; then
+                sudo dnf install -y git
+            elif command -v yum &> /dev/null; then
+                sudo yum install -y git
+            elif command -v pacman &> /dev/null; then
+                sudo pacman -Sy --noconfirm git
+            else
+                echo -e "${RED}Не удалось определить пакетный менеджер для автоматической установки Git. Установите его вручную.${NC}"
+                return 1
+            fi
+            ;;
+            
+        Darwin*)
+            echo -e "${YELLOW}Обнаружена macOS. Проверяем Homebrew...${NC}"
+            if command -v brew &> /dev/null; then
+                echo -e "${YELLOW}Установка Git через Homebrew...${NC}"
+                brew install git
+            else
+                echo -e "${YELLOW}Попытка вызвать встроенный установщик macOS...${NC}"
+                xcode-select --install
+            fi
+            ;;
+            
+        CYGWIN*|MINGW*|MSYS*)
+            echo -e "${RED}Обнаружена ОС Windows (Git Bash/MSYS). Git должен быть установлен в этой оболочке по умолчанию.${NC}"
+            return 1
+            ;;
+            
+        *)
+            echo -e "${RED}Не удалось определить тип ОС для установки Git: $OS_TYPE. Установите git вручную.${NC}"
+            return 1
+            ;;
+    esac
+}
+
 echo -e "\n${YELLOW}Шаг 1: Проверка зависимостей...${NC}"
 HAS_DOCKER=0
 check_dependency "docker" "Docker" || HAS_DOCKER=1
@@ -104,6 +148,33 @@ if [ $HAS_DOCKER -ne 0 ] || [ $HAS_DOCKER_COMPOSE -ne 0 ]; then
         echo -e "\n${RED}Ошибка: Автоматическая установка завершена, но Docker по-прежнему недоступен.${NC}"
         echo -e "Пожалуйста, перезапустите терминал или установите Docker вручную."
         exit 1
+    fi
+fi
+
+if [ ! -f "docker-compose.yaml" ] && [ ! -f "docker-compose.yml" ]; then
+    echo -e "\n${YELLOW}Файлы проекта не найдены в текущей директории. Похоже, скрипт запущен напрямую из интернета.${NC}"
+    
+    if [ -d "database_logging_system" ] && { [ -f "database_logging_system/docker-compose.yaml" ] || [ -f "database_logging_system/docker-compose.yml" ]; }; then
+        echo -e "${GREEN}Найден существующий каталог database_logging_system. Переходим в него...${NC}"
+        cd database_logging_system || exit 1
+    else
+        if ! command -v git &> /dev/null; then
+            echo -e "${YELLOW}Git не найден. Попытка автоматической установки...${NC}"
+            if ! install_git; then
+                echo -e "${RED}Ошибка: Не удалось автоматически установить Git.${NC}"
+                echo -e "Пожалуйста, установите Git вручную или склонируйте репозиторий:"
+                echo -e "git clone https://github.com/Emeteil/database_logging_system.git"
+                exit 1
+            fi
+        fi
+
+        echo -e "${YELLOW}Клонируем репозиторий database_logging_system...${NC}"
+        if git clone https://github.com/Emeteil/database_logging_system.git; then
+            cd database_logging_system || exit 1
+        else
+            echo -e "${RED}Ошибка: Не удалось склонировать репозиторий.${NC}"
+            exit 1
+        fi
     fi
 fi
 
