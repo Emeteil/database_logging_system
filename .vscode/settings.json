@@ -1,0 +1,25 @@
+{
+    "sqltools.connections": [
+        {
+            "name": "Billing DB",
+            "driver": "PostgreSQL",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 5432,
+            "database": "billing_db",
+            "username": "postgres",
+            "password": "your_password_here"
+        },
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "94.159.111.243",
+            "port": 5435,
+            "driver": "PostgreSQL",
+            "database": "logging_db",
+            "username": "log_admin",
+            "name": "rgr",
+            "password": "admin_password_123"
+        }
+    ]
+}
